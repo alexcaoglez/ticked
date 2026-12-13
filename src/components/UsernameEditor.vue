@@ -35,19 +35,28 @@ const draft = ref('')
 const inputRef = ref(null)
 
 function startEdit() {
-  draft.value = props.modelValue || ''
   editing.value = true
-  nextTick(() => inputRef.value?.focus())
+  // Set draft and focus inside the same nextTick so the input is already
+  // mounted when we write to it — assigning draft before editing=true means
+  // the input doesn't exist yet and v-model can initialise from a stale ref.
+  nextTick(() => {
+    draft.value = props.modelValue || ''
+    inputRef.value?.focus()
+    inputRef.value?.select()
+  })
 }
 
 function save() {
+  const trimmed = draft.value.trim()
   editing.value = false
-  if (draft.value.trim() !== props.modelValue) {
-    emit('update', draft.value.trim())
+  // Only emit if there's something to save and it actually changed
+  if (trimmed && trimmed !== props.modelValue) {
+    emit('update', trimmed)
   }
 }
 
 function cancel() {
   editing.value = false
+  // draft is intentionally not reset here — it gets overwritten on the next startEdit
 }
 </script>
