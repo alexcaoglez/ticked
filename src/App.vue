@@ -23,7 +23,8 @@ onMounted(async () => {
       router.push({ path: '/' })
     }
   } catch (e) {
-    console.log(e)
+    // fetchUser failing means no session — the redirect to /auth below handles it
+    void e
   }
 })
 </script>

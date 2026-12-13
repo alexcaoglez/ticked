@@ -3,14 +3,11 @@
     <AppHeader />
 
     <main class="dashboard-main">
-      <div v-if="error" class="task-error">
-        {{ error }}
-      </div>
+      <div v-if="error" class="task-error">{{ error }}</div>
 
       <NewTask />
 
       <div class="task-sections">
-        <!-- Pending tasks -->
         <section class="task-section">
           <h2 class="section-title">
             To do
@@ -20,21 +17,21 @@
           <div v-if="loading && tasks.length === 0" class="task-loading">
             Loading your tasks…
           </div>
-
           <ul v-else-if="pendingTasks.length > 0" class="task-list">
             <TaskItem
               v-for="task in pendingTasks"
               :key="task.id"
               :task="task"
+              @toggle="taskStore.toggleTask"
+              @edit="taskStore.updateTaskTitle"
+              @delete="taskStore.deleteTask"
             />
           </ul>
-
           <p v-else class="task-empty">
             Nothing here — enjoy the peace, or add something above.
           </p>
         </section>
 
-        <!-- Completed tasks -->
         <section v-if="completedTasks.length > 0" class="task-section task-section--done">
           <h2 class="section-title">
             Done
@@ -45,6 +42,9 @@
               v-for="task in completedTasks"
               :key="task.id"
               :task="task"
+              @toggle="taskStore.toggleTask"
+              @edit="taskStore.updateTaskTitle"
+              @delete="taskStore.deleteTask"
             />
           </ul>
         </section>
@@ -64,7 +64,5 @@ import TaskItem from '../components/TaskItem.vue'
 const taskStore = useTaskStore()
 const { tasks, pendingTasks, completedTasks, loading, error } = storeToRefs(taskStore)
 
-onMounted(() => {
-  taskStore.fetchTasks()
-})
+onMounted(() => taskStore.fetchTasks())
 </script>
