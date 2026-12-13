@@ -1,104 +1,170 @@
-# Ticked
+# Ticked ✓
 
-A personal task manager built as the final project for the Ironhack Web Development Bootcamp.
+[![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org/)
+[![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-green?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Deploy](https://img.shields.io/badge/Live_demo-GitHub_Pages-blue?logo=github)](https://alexcaoglez.github.io/ticked/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
+> Final project for the Ironhack Web Development Bootcamp.
 
 **Live demo → https://alexcaoglez.github.io/ticked/**
 
-Users sign up, confirm their email, sign in, and manage a private list of tasks — create, edit, complete, and delete — backed by Supabase for auth and database.
+---
+
+<!-- Add a screenshot here once the app is live:
+![Ticked screenshot](./docs/screenshot.png)
+-->
+
+## What it does
+
+Ticked is a personal task manager where each user has a private list. You sign up with email and password, confirm your inbox, and then you can:
+
+- Add tasks
+- Edit them inline
+- Check them off (they move to a "Done" section)
+- Uncheck them to bring them back
+- Delete them
+- Set a display name shown in the header
+
+Everything is stored in Supabase — Postgres with Row Level Security, so no one can touch anyone else's data.
 
 ## Stack
 
-- **Vue 3** (Composition API, `<script setup>`)
-- **Vue Router 4** — two routes: `/auth` and `/`
-- **Pinia** — user store and task store
-- **Supabase** (`@supabase/supabase-js` v2) — authentication + PostgreSQL database with RLS
+| Layer | Tech |
+|---|---|
+| Frontend | Vue 3, Composition API, `<script setup>` |
+| Routing | Vue Router 4 |
+| State | Pinia |
+| Backend / DB | Supabase (PostgreSQL + RLS) |
+| Auth | Supabase Auth (email + password) |
+| Build | Vite 5 |
+| Deploy | GitHub Actions → GitHub Pages |
+| Lint | ESLint + eslint-plugin-vue |
 
-## Setup
+## Features
 
-### 1. Environment variables
+- Full CRUD on tasks — create, read, update, delete
+- Two-table schema: `tasks` and `profiles` (username editable inline)
+- RLS policies: users only see and modify their own rows
+- DB trigger auto-creates a profile row on signup
+- Password match validation and clear error messages (including the "email not confirmed" Supabase error)
+- Pending and completed tasks shown in separate sections
+- Responsive layout — works on mobile, tablet, and desktop
+- Hash-based routing for GitHub Pages compatibility
 
-Copy `.env.example` to `.env` and fill in your Supabase project credentials:
+## Getting started
+
+### 1. Clone
+
+```bash
+git clone https://github.com/alexcaoglez/ticked.git
+cd ticked
+npm install
+```
+
+### 2. Environment variables
 
 ```bash
 cp .env.example .env
 ```
+
+Fill in your Supabase project credentials (find them in Supabase → Project Settings → API):
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 ```
 
-> `.env` is in `.gitignore` and will not be committed. The deployed build reads these from GitHub Actions secrets.
+`.env` is git-ignored. The deployed build reads these from GitHub Actions secrets.
 
-### 2. Create the database table
+### 3. Database setup
 
-In your Supabase project dashboard:
+In your Supabase project: **SQL Editor → New query**, paste the contents of [`supabase/schema.sql`](./supabase/schema.sql), and click **Run**.
 
-1. Go to **SQL Editor** → **New query**
-2. Paste the contents of `supabase/schema.sql`
-3. Click **Run**
+This creates:
+- `profiles` table with RLS + a trigger that inserts a row on every new signup
+- `tasks` table with RLS (4 policies: select / insert / update / delete, all filtered by `auth.uid()`)
 
-This creates the `tasks` table with Row Level Security enabled. Each user can only read and write their own tasks.
+> If you already ran a previous version of the schema (tasks-only), see the migration comments at the bottom of `schema.sql`.
 
-### 3. Supabase Auth — URL configuration
+### 4. Supabase Auth — URL configuration
 
-In your Supabase dashboard go to **Authentication → URL Configuration** and set:
+In Supabase: **Authentication → URL Configuration**:
 
 - **Site URL**: `https://alexcaoglez.github.io/ticked/`
 - **Redirect URLs**: add `https://alexcaoglez.github.io/ticked/**`
 
-This ensures the email confirmation link redirects back to the deployed app.
+This is what makes the email confirmation link land back on the app after clicking.
 
-### 4. Install and run locally
-
-```bash
-npm install
-npm run dev
-```
-
-The app runs at `http://localhost:5173`.
+### 5. Run locally
 
 ```bash
-npm run build   # production build
-npm run preview # preview the production build locally
+npm run dev      # http://localhost:5173
+npm run build    # production build → dist/
+npm run preview  # serve the dist/ build locally
+npm run lint     # ESLint check
 ```
 
 ## Deployment
 
-The app is deployed to GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`). Every push to `main` triggers a build and deploy. The Supabase credentials are stored as repository secrets (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`).
+Pushes to `main` trigger `.github/workflows/deploy.yml`, which:
+1. Installs deps and runs `npm run build` with the Supabase secrets injected
+2. Uploads `dist/` as a Pages artifact
+3. Deploys via `actions/deploy-pages`
+
+The two secrets (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are stored encrypted in the repo's Actions secrets.
 
 ## Project structure
 
 ```
 src/
-├── App.vue              # Mounts app, checks session, redirects
-├── assets/main.css      # All styles — no UI framework
+├── App.vue                   # Session check on mount, redirects
+├── assets/main.css           # Design system — no UI framework
 ├── components/
-│   ├── AppHeader.vue    # Header with brand and nav
-│   ├── Nav.vue          # Email display + sign-out button
-│   ├── NewTask.vue      # Input to add a task
-│   ├── SignIn.vue       # Sign-in form
-│   ├── SignUp.vue       # Sign-up form with confirmation
-│   └── TaskItem.vue     # Single task row — checkbox, inline edit, delete
+│   ├── AppHeader.vue         # Sticky header
+│   ├── Nav.vue               # Greeting + username edit + sign-out
+│   ├── NewTask.vue           # Add task form
+│   ├── SignIn.vue            # Sign-in form
+│   ├── SignUp.vue            # Sign-up form (email/password/confirm)
+│   ├── TaskItem.vue          # Task row — emits toggle/edit/delete
+│   └── UsernameEditor.vue    # Inline name editor (props down / emit up)
 ├── main.js
 ├── pages/
-│   ├── Auth.vue         # Tabbed sign-in / sign-up page
-│   └── Dashboard.vue    # Task list, split into pending and done
-├── router/index.js      # Route guards check Supabase session
+│   ├── Auth.vue              # Tabbed auth page
+│   └── Dashboard.vue        # Task list, listens to TaskItem emits
+├── router/index.js           # Hash history, route guards
 ├── store/
-│   ├── user.js          # Auth state and actions
-│   └── task.js          # Task CRUD against Supabase
-└── supabase.js          # Supabase client initialisation
+│   ├── user.js               # Auth: fetchUser, signUp, signIn, signOut
+│   ├── profile.js            # Profile: fetchProfile, updateUsername
+│   └── task.js               # Tasks: full CRUD, fetchTasks after each mutation
+├── supabase.js               # Supabase client
+└── utils/
+    └── validation.js         # Shared EMAIL_RE regex
 supabase/
-└── schema.sql           # Table + RLS policies — run once in Supabase
+└── schema.sql                # Full schema + RLS + trigger + migration notes
 .github/
-└── workflows/
-    └── deploy.yml       # Build + deploy to GitHub Pages on push to main
+└── workflows/deploy.yml      # CI/CD to GitHub Pages
 ```
 
-## Notes
+## What's left for you to do
 
-- Email confirmation is required by default in Supabase. After signing up, users must click the link in their inbox before they can sign in. The app surfaces this clearly.
-- The router guard (`router/index.js`) checks the session on every navigation, so unauthenticated users can never reach the dashboard directly by URL.
-- Task mutations always call `fetchTasks()` after completing to keep the local state in sync with the database.
-- Hash-based routing (`createWebHashHistory`) is used so direct URL loads and refreshes work on GitHub Pages without a server rewrite rule.
+1. **Run `supabase/schema.sql`** in Supabase SQL Editor (if you haven't already, or re-run if you had an older version — the `create or replace` statements are idempotent).
+2. **Set the Site URL** in Supabase Auth → URL Configuration (see step 4 above).
+3. **Test with Postman/Insomnia** — Ironhack's rubric asks for evidence of API calls:
+   - `POST /auth/v1/signup` with `{"email":"...","password":"..."}`
+   - `POST /auth/v1/token?grant_type=password` for sign-in
+   - `GET /rest/v1/tasks?select=*` with the JWT in `Authorization: Bearer <token>`
+   - `POST /rest/v1/tasks`, `PATCH /rest/v1/tasks?id=eq.<id>`, `DELETE /rest/v1/tasks?id=eq.<id>`
+   - `GET /rest/v1/profiles?select=*` and `PATCH /rest/v1/profiles?id=eq.<user_id>`
+
+## Credits / resources
+
+- [Supabase docs](https://supabase.com/docs) — especially the RLS and Auth sections
+- [Vue 3 docs](https://vuejs.org/guide/)
+- [Pinia docs](https://pinia.vuejs.org/)
+- [Vue Router 4 docs](https://router.vuejs.org/)
+
+## License
+
+[MIT](./LICENSE) © 2026 Alejandro Cao
