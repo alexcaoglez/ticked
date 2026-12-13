@@ -1,17 +1,22 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '../supabase.js'
+import { useProfileStore } from './profile.js'
 
 export const useUserStore = defineStore('user', () => {
   const user = ref(null)
   const loading = ref(false)
   const error = ref(null)
 
-  // Supabase v2 returns the session from localStorage automatically, but we
-  // still verify against the server on mount so a revoked session doesn't stay
-  // active in the UI.
+  // Verify the session against the server on mount so a revoked token doesn't
+  // keep someone logged in. We fetch the profile in parallel since both are
+  // needed to render the header.
   async function fetchUser() {
-    const { data, error: err } = await supabase.auth.getUser()
+    const profileStore = useProfileStore()
+    const [{ data, error: err }] = await Promise.all([
+      supabase.auth.getUser(),
+      profileStore.fetchProfile()
+    ])
     if (err || !data.user) {
       user.value = null
     } else {
@@ -25,8 +30,7 @@ export const useUserStore = defineStore('user', () => {
     try {
       const { error: err } = await supabase.auth.signUp({ email, password })
       if (err) throw err
-      // Don't fetchUser here — the account exists but email isn't confirmed yet,
-      // so getUser() would still return null. The UI handles this state separately.
+      // Don't fetchUser here — email isn't confirmed yet so getUser() returns null.
     } catch (err) {
       error.value = formatAuthError(err)
       throw err
@@ -54,9 +58,11 @@ export const useUserStore = defineStore('user', () => {
     loading.value = true
     error.value = null
     try {
+      const profileStore = useProfileStore()
       const { error: err } = await supabase.auth.signOut()
       if (err) throw err
       user.value = null
+      profileStore.clearProfile()
     } catch (err) {
       error.value = formatAuthError(err)
       throw err
@@ -65,8 +71,6 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  // Supabase error messages are technical and aimed at developers. This maps
-  // the most common ones to something a user can actually act on.
   function formatAuthError(err) {
     const msg = err?.message || ''
     if (msg.toLowerCase().includes('email not confirmed')) {
