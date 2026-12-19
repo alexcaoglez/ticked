@@ -3,12 +3,14 @@
 [![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-green?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Deploy](https://img.shields.io/badge/Live_demo-GitHub_Pages-blue?logo=github)](https://alexcaoglez.github.io/ticked/)
+[![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub_Pages-blue?logo=github)](https://alexcaoglez.github.io/ticked/)
+[![Netlify](https://img.shields.io/badge/Deploy-Netlify-00C7B7?logo=netlify&logoColor=white)](https://ticked.netlify.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 > Final project for the Ironhack Web Development Bootcamp.
 
-**Live demo → https://alexcaoglez.github.io/ticked/**
+**Live demo (GitHub Pages) → https://alexcaoglez.github.io/ticked/**
+**Live demo (Netlify) → https://ticked.netlify.app** *(update URL after connecting repo in Netlify)*
 
 ---
 
@@ -108,12 +110,15 @@ npm run lint     # ESLint check
 
 ## Deployment
 
-Pushes to `main` trigger `.github/workflows/deploy.yml`, which:
-1. Installs deps and runs `npm run build` with the Supabase secrets injected
-2. Uploads `dist/` as a Pages artifact
-3. Deploys via `actions/deploy-pages`
+### GitHub Pages
+Pushes to `main` trigger `.github/workflows/deploy.yml`, which builds with `npm run build` (using `base: '/ticked/'`) and deploys via `actions/deploy-pages`.
 
-The two secrets (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are stored encrypted in the repo's Actions secrets.
+### Netlify
+The repo is also connected to Netlify for continuous deploy on every push to `main`. Netlify injects `NETLIFY=true` into the build environment automatically, so `vite.config.js` uses `base: '/'` for Netlify builds and `base: '/ticked/'` for GitHub Pages — same codebase, no duplication.
+
+The `netlify.toml` at the repo root configures the build command and a catch-all redirect to `index.html` as a safety net for direct URL loads (hash history handles routing in-browser, so no server rewrites are normally needed).
+
+The Supabase credentials are stored as environment variables in the Netlify site settings (never in the repo).
 
 ## Project structure
 

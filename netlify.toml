@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Hash history handles routing in the browser — no server-side redirects needed.
+# This rule is a safety net: if someone lands on a URL without a hash
+# (e.g. a bare /auth link), Netlify serves index.html and the router takes over.
+[[redirects]]
+  from = "/*"
+  to   = "/index.html"
+  status = 200
