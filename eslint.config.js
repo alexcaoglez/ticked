@@ -6,7 +6,7 @@ export default [
   ...pluginVue.configs['flat/recommended'],
   {
     languageOptions: {
-      globals: { console: 'readonly', window: 'readonly', localStorage: 'readonly' }
+      globals: { console: 'readonly', window: 'readonly', localStorage: 'readonly', process: 'readonly' }
     },
     rules: {
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
